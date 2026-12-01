@@ -7,7 +7,8 @@ you correct and confirm, and the rows land in a CSV you keep in your own git rep
 - **Client** = a top-level directory of your projects root; **project** = the repo inside it
   (worktrees count as their main repo), or the client itself when it is a single repo.
 - Hours are measured from transcript timestamps: a pause up to 20 minutes is work, a longer
-  one a break. Parallel sessions of one client count once.
+  one a break. Parallel sessions of one client count once. A stretch with no message, approval or answer from you
+  (a session running on its own overnight) is left out, and the draft says how much.
 - Nothing is written without your explicit "ok".
 
 The full design is in [`docs/design.md`](docs/design.md).
@@ -45,6 +46,8 @@ them, as absolute paths: nothing expands `~` there.
 - `/timelog yesterday call 0.5 acme`: one manual row for time without Claude.
 - `/timelog:invoice-summary acme`: last month's work summary for the invoice, per
   `$TIMELOG_DATA/clients/acme.md` (`language`, `format`, `rate`, `notes`).
+- `/usr/bin/python3 -I timelog.py prompts 2026-10-07 acme/web`: your messages behind one row,
+  with likely secrets masked (not all: keep the output private).
 
 macOS and Linux only. Requires `/usr/bin/python3` (3.9+) and `git`. Self-check:
 `/usr/bin/python3 -I timelog.py test`.
