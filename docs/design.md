@@ -91,10 +91,10 @@ of now minus `GAP`. Per day and client:
 the client total is the union of that client's intervals; each session's share is its own
 union scaled by `client total / sum of the client's session unions`, so shares add up to the
 client total. **Unattended time is left out** before all of this: a session's stamps form
-runs (consecutive stamps at most `GAP` apart). A run counts when a user action of its own lies
-inside it or within `GAP` before it, or when a steering message does and the user acted in any
-session of the same client in that window (a lane working on a coordinator's messages while
-the user works with the coordinator). Any other run is a session working on its own (overnight, a background loop), so its stamps are dropped. The day's
+runs (consecutive stamps at most `GAP` apart). A run counts when a user action or a steering
+message of its own lies inside it or within `GAP` before it: work another session delegates
+(a lane on a coordinator's brief or messages) counts like the user's own, even with the user
+away. Any other run is a session working on its own (overnight, a background loop), so its stamps are dropped. The day's
 wall-clock time (the union over all clients) is printed for
 reference only.
 
@@ -136,7 +136,7 @@ is never blocked and a broken reminder is never silent.
 one client count once; two overlapping sessions of different clients count for each; gaps
 just under and over `GAP`; an interval crossing midnight; a run without a user message
 dropped, one kept by a message just before it and one crossing midnight out of the start day;
-a lane kept only while steered and while its client's user acts; `redact()` on each rule and on ordinary
+a lane run kept by a steering message alone; `redact()` on each rule and on ordinary
 text; the transcript shape `collect()`
 reads, user messages (an image prompt included) told from injected ones; project names for a repo client, a directory of repos, a worktree and a directory
 git does not know.
@@ -155,9 +155,8 @@ rounded total among projects, and writes the task text.
 - Only time with Claude is measured. Calls, chat and reading outside sessions are added by
   the user.
 - By design, a day's CSV total can exceed its wall-clock time when clients ran in parallel.
-- A run that holds one user action counts whole, however long it then runs alone; a lane run
-  counts whole once a steering message and a user action of its client fall in it. A lane
-  steered from another client's directory counts only on its own actions. A session that hangs all night right
+- A run that holds one user action or steering message counts whole, however long it then
+  runs alone. A coordinator that steers its lanes all night bills the night. A session that hangs all night right
   after the user's last message stays in the total until the next break of over `GAP`.
 - A run where the user only read and watched, with no message, approval or answer, counts as
   unattended. The draft names the left-out hours, so the user can put them back.

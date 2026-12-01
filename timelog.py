@@ -50,20 +50,17 @@ def human(r):
     return content
 
 
-def attended(s, said=None):
-    """The session's stamps in runs (stamps at most GAP apart) that hold a user action: a
-    message, a permission the user granted, an answer to Claude's question. A run steered by
-    another session (a lane taking a coordinator's messages) also counts when the user acted in
-    any session of the client during it: `said` holds those times (`kept()`)."""
-    own = [t for t, _ in s['said']]
-    said = own if said is None else said
+def attended(s):
+    """The session's stamps in runs (stamps at most GAP apart) started by the user or by another
+    session: a message, a permission the user granted, an answer to Claude's question, or a
+    steering message (a lane taking a coordinator's messages counts as delegated work)."""
+    starts = [t for t, _ in s['said']] + list(s.get('steered', ()))
     # the start day's stamps (`edge`) only join runs that cross into the counted days
     edge, out, run = set(s.get('edge', ())), [], []
     for t in sorted(set(s['stamps']) | edge) + [None]:
         if run and (t is None or t - run[-1] > GAP):
             # a message just before the run started it
-            near = lambda xs: any(run[0] - GAP <= x <= run[-1] for x in xs)  # noqa: E731
-            if near(own) or (near(s.get('steered', ())) and near(said)):
+            if any(run[0] - GAP <= x <= run[-1] for x in starts):
                 out += [x for x in run if x not in edge]
             run = []
         if t:
@@ -72,12 +69,8 @@ def attended(s, said=None):
 
 
 def kept(sessions):
-    """The sessions with only their attended stamps, judged by the user actions in any session
-    of the same client."""
-    said = {}
-    for s in sessions:
-        said.setdefault(s['client'], []).extend(t for t, _ in s['said'])
-    return [{**s, 'stamps': attended(s, said[s['client']])} for s in sessions]
+    """The sessions with only their attended stamps."""
+    return [{**s, 'stamps': attended(s)} for s in sessions]
 
 
 def hours(ivs):
@@ -395,15 +388,11 @@ def test():
     assert redact('postgres://u:hunter2@db/x') == 'postgres://[redacted]@db/x'
     assert redact('fix the map, PR #12 in a/b#c, cd $TIMELOG_DATA, issue#123') == \
         'fix the map, PR #12 in a/b#c, cd $TIMELOG_DATA, issue#123'
-    # kept(): a lane steered by another session counts while the user acts in any session of
-    # its client; a loop with no steering does not, nor a lane while the user acts elsewhere
-    lane = sess('acme', t('10:00'), t('10:15'))
-    lead = sess('acme', t('10:05'))
-    lead['said'] = [(t('10:05'), 'go')]
-    assert kept([lane, lead])[0]['stamps'] == []
-    lane['steered'] = [t('10:00')]
-    assert kept([lane, lead])[0]['stamps'] == lane['stamps']
-    assert kept([{**lane, 'client': 'solo'}, lead])[0]['stamps'] == []
+    # a lane run steered by another session counts with nobody there; a loop without one does not
+    lane = sess('acme', t('03:00'), t('03:15'))
+    assert attended(lane) == []
+    lane['steered'] = [t('03:00')]
+    assert attended(lane) == lane['stamps'], attended(lane)
     # collect(): the real transcript shape.
     with tempfile.TemporaryDirectory() as tmp:
         proj = Path(tmp, '-home-projects-acme')
